@@ -88,6 +88,8 @@
       <div><label>登山口</label><select id="trailhead"></select><input id="customTrailhead" placeholder="登山口を入力" style="display:none;margin-top:8px"></div>
       <div><label>レベル</label><select id="level"><option value="1">★1 やさしい</option><option value="2">★2 のんびり</option><option value="3">★3 しっかり</option><option value="4">★4 がんばる</option><option value="5">★5 かなり大変</option></select></div>
       <div><label>天気</label><select id="weather"><option>☀️ 晴れ</option><option>🌤️ 晴れ時々くもり</option><option>☁️ くもり</option><option>🌧️ 雨</option><option>❄️ 雪</option><option>🌫️ 霧</option><option>💨 風が強い</option></select></div>
+      <div><label>歩いた距離（km）</label><input id="distance" type="number" min="0" step="0.1" inputmode="decimal" placeholder="例：6.5"></div>
+      <div><label>登った高さ（m）</label><input id="elevation" type="number" min="0" step="1" inputmode="numeric" placeholder="例：650"></div>
       <div><label>疲れ具合</label><select id="fatigue"><option>😊 らくらく</option><option>🙂 少し疲れた</option><option>😅 疲れた</option><option>🥵 かなり疲れた</option><option>😵 へとへと</option></select></div>
     </div>
     <label>一緒にいった人・メモ</label>
@@ -101,10 +103,23 @@
 
   <section>
     <h2>🐿️ これまでの記録</h2>
+    <h3>ぜんぶのまとめ</h3>
     <div class="stats">
       <div class="stat"><b id="statCount">0</b>回の山さんぽ</div>
       <div class="stat"><b id="statMountains">0</b>種類の山</div>
       <div class="stat"><b id="statHours">0</b>時間</div>
+      <div class="stat"><b id="statDistance">0</b>km歩いた</div>
+      <div class="stat"><b id="statElevation">0</b>m登った</div>
+      <div class="stat"><b id="statPeople">0</b>人と行った</div>
+    </div>
+    <h3 id="yearTitle">今年のまとめ</h3>
+    <div class="stats">
+      <div class="stat"><b id="yearCount">0</b>回</div>
+      <div class="stat"><b id="yearHours">0</b>時間</div>
+      <div class="stat"><b id="yearDistance">0</b>km</div>
+      <div class="stat"><b id="yearElevation">0</b>m</div>
+      <div class="stat"><b id="yearMountains">0</b>種類の山</div>
+      <div class="stat"><b id="yearMaxLevel">-</b>最高レベル</div>
     </div>
   </section>
 
@@ -394,10 +409,10 @@ async function save(){
     await api("/rest/v1/mountain_entries",{method:"POST",headers:{"Prefer":"return=minimal"},body:JSON.stringify({
       name:$("name").value, entry_date:$("date").value||today(), start_time:$("start").value||null, end_time:$("end").value||null,
       mountain, prefecture, trailhead:selectedTrailhead(), level:Number($("level").value),
-      weather:$("weather").value, fatigue:$("fatigue").value, people:Number($("people").value),
+      weather:$("weather").value, fatigue:$("fatigue").value, people:Number($("people").value), distance_km:$("distance").value?Number($("distance").value):null, elevation_gain_m:$("elevation").value?Number($("elevation").value):null,
       memo:$("memo").value.trim(), image_url
     })});
-    $("memo").value=""; $("photo").value=""; celebrate(); await load();
+    $("memo").value=""; $("photo").value=""; $("distance").value=""; $("elevation").value=""; celebrate(); await load();
   }catch(e){ alert("記録できませんでした。少し待って、もう一度試してね。"); }
   $("save").disabled=false; $("save").textContent="🌸 記録する";
 }
@@ -410,9 +425,23 @@ async function load(){
 }
 function render(){
   const active=entries.filter(e=>!e.deleted_at), trash=entries.filter(e=>e.deleted_at);
+  const sum=(list,fn)=>list.reduce((s,e)=>s+(Number(fn(e))||0),0);
+  const fmt=n=>Math.round(n*10)/10;
   $("statCount").textContent=active.length;
   $("statMountains").textContent=new Set(active.map(e=>e.mountain)).size;
-  $("statHours").textContent=Math.round(active.reduce((s,e)=>s+durationHours(e),0)*10)/10;
+  $("statHours").textContent=fmt(sum(active,durationHours));
+  $("statDistance").textContent=fmt(sum(active,e=>e.distance_km));
+  $("statElevation").textContent=Math.round(sum(active,e=>e.elevation_gain_m)).toLocaleString();
+  $("statPeople").textContent=sum(active,e=>e.people);
+  const year=new Date().getFullYear();
+  const yearly=active.filter(e=>String(e.entry_date||"").startsWith(String(year)));
+  $("yearTitle").textContent=`${year}年のまとめ`;
+  $("yearCount").textContent=yearly.length;
+  $("yearHours").textContent=fmt(sum(yearly,durationHours));
+  $("yearDistance").textContent=fmt(sum(yearly,e=>e.distance_km));
+  $("yearElevation").textContent=Math.round(sum(yearly,e=>e.elevation_gain_m)).toLocaleString();
+  $("yearMountains").textContent=new Set(yearly.map(e=>e.mountain)).size;
+  $("yearMaxLevel").textContent=yearly.length?"★"+Math.max(...yearly.map(e=>e.level||1)):"-";
   renderCalendar(active);
   const shown=selectedDate?active.filter(e=>e.entry_date===selectedDate):active;
   $("feed").innerHTML=shown.length?shown.map(card).join(""):"まだ記録がありません。最初の山さんぽを残そう🌼";
@@ -430,6 +459,8 @@ function card(e){
       <span class="chip">${esc(e.weather||"")}</span>
       <span class="chip">${esc(e.fatigue||"")}</span>
       <span class="chip">👥 ${e.people||1}人</span>
+      ${e.distance_km?`<span class="chip">🥾 ${e.distance_km}km</span>`:""}
+      ${e.elevation_gain_m?`<span class="chip">⛰️ 登り ${Number(e.elevation_gain_m).toLocaleString()}m</span>`:""}
     </div>
     ${e.memo?`<div class="meta">${esc(e.memo).replace(/\n/g,"<br>")}</div>`:""}
     ${e.image_url?`<img class="photo" src="${esc(e.image_url)}" alt="山の写真">`:""}
