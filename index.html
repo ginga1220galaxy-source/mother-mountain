@@ -63,6 +63,9 @@
   @media(max-width:560px){ .tag-grid{grid-template-columns:1fr 1fr;} }
   .note { font-size:14px; color:#8a6a52; line-height:1.6; }
   .comment-delete{float:right;border:1px solid #d9a05b;border-radius:999px;background:#fff;color:#9a5a13;padding:7px 13px;font-size:15px;font-weight:800}
+  .notify-btn { width:100%; min-height:52px; margin-top:12px; border:2px solid #071426; border-radius:999px; background:#e3f2fd; color:#0d47a1; font-size:17px; font-weight:900; }
+  .notify-status { margin-top:7px; text-align:center; color:#607d8b; font-size:14px; font-weight:800; line-height:1.5; }
+  .toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); z-index:10001; width:min(92vw,520px); padding:16px 18px; border:3px solid #071426; border-radius:20px; background:#fff8e1; color:#263238; box-shadow:0 12px 34px rgba(0,0,0,.35); font-size:17px; line-height:1.55; font-weight:900; }
 </style>
 </head>
 <body>
@@ -75,6 +78,8 @@
   <section>
     <h2>🌼 山の記録を書く</h2>
     <div class="guide">上から順に選んでいくだけで大丈夫です。分からないところは空欄でも記録できます。</div>
+    <button class="notify-btn" id="notifyBtn" type="button">🔔 コメント通知をオンにする</button>
+    <div class="notify-status" id="notifyStatus"></div>
     <label>1. 名前</label>
     <select id="name"><option>よっしー</option><option>ぱぱ</option><option>ぎん</option></select>
     <div class="grid">
@@ -605,7 +610,74 @@ $("addWishlist").addEventListener("click",async()=>{
 $("prevMonth").onclick=()=>{viewDate.setMonth(viewDate.getMonth()-1);render();};
 $("nextMonth").onclick=()=>{viewDate.setMonth(viewDate.getMonth()+1);render();};
 $("date").value=today();
-setupMountains(); load();
+
+let lastCommentId = Number(localStorage.getItem("mm_last_comment_id") || 0);
+function showToast(text) {
+  document.querySelector(".toast")?.remove();
+  const toast = document.createElement("div");
+  toast.className = "toast";
+  toast.textContent = text;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 8000);
+}
+async function showCommentNotification(comment) {
+  const text = `${comment.name}さんからコメント：${comment.body}`;
+  showToast("💬 " + text);
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  try {
+    const registration = await navigator.serviceWorker?.ready;
+    if (registration) await registration.showNotification("よっしーの山さんぽ記録", { body: text, icon: "icon.svg", badge: "icon.svg", tag: "mm_last_comment_id-" + comment.id });
+    else new Notification("よっしーの山さんぽ記録", { body: text, icon: "icon.svg" });
+  } catch (err) {}
+}
+async function checkNewComments(notify = true) {
+  try {
+    const all = await api("/rest/v1/mountain_comments?select=*&order=id.asc");
+    const maxId = all.length ? Math.max(...all.map(c => c.id)) : 0;
+    if (!lastCommentId) {
+      lastCommentId = maxId;
+      localStorage.setItem("mm_last_comment_id", String(lastCommentId));
+      return;
+    }
+    const fresh = all.filter(c => c.id > lastCommentId);
+    if (fresh.length) {
+      lastCommentId = Math.max(...fresh.map(c => c.id));
+      localStorage.setItem("mm_last_comment_id", String(lastCommentId));
+      if (notify) {
+        for (const comment of fresh) if (comment.name !== $("name").value) await showCommentNotification(comment);
+        await load();
+      }
+    }
+  } catch (err) {}
+}
+function updateNotifyStatus() {
+  const status = $("notifyStatus");
+  if (!("Notification" in window)) {
+    status.textContent = "この端末では通知が使えません";
+    $("notifyBtn").disabled = true;
+  } else if (Notification.permission === "granted") {
+    status.textContent = "通知オン：アプリを開いている時に新しいコメントをお知らせします";
+    $("notifyBtn").textContent = "🔔 コメント通知オン";
+  } else if (Notification.permission === "denied") {
+    status.textContent = "通知がブロックされています。ブラウザの設定で許可してね";
+  } else {
+    status.textContent = "ボタンを押すと、コメントが来た時にお知らせします";
+  }
+}
+function initCommentNotifications() {
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  updateNotifyStatus();
+  $("notifyBtn").addEventListener("click", async () => {
+    if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission();
+    updateNotifyStatus();
+    await checkNewComments(false);
+    showToast(Notification.permission === "granted" ? "🔔 コメント通知をオンにしたよ" : "通知の許可が必要だよ");
+  });
+  checkNewComments(false);
+  setInterval(() => checkNewComments(true), 30000);
+}
+
+setupMountains(); load().then(initCommentNotifications);
 </script>
 </body>
 </html>
