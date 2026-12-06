@@ -26,6 +26,9 @@
   textarea { min-height:82px; resize:vertical; }
   .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
   @media(max-width:560px){ .grid{grid-template-columns:1fr;} h1{font-size:29px;} }
+  .candidate-list { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+  .candidate-btn { width:100%; min-height:56px; padding:12px 15px; text-align:left; border:2px solid #9abd7c; border-radius:18px; background:#f3f8ec; color:#51453c; font-size:19px; font-weight:900; }
+  .candidate-note { margin-top:10px; padding:12px 14px; border-radius:16px; background:#fff8ec; border:1px solid #ead9bd; font-weight:800; }
   .mountain-info { margin-top:12px; padding:13px 15px; border-radius:18px; background:#eef7e6; border:2px dashed #9abd7c; line-height:1.65; font-weight:700; }
   button { cursor:pointer; font-family:inherit; }
   .primary { width:100%; min-height:64px; margin-top:22px; padding:17px; border:2px solid #c97b8d; border-radius:999px; background:linear-gradient(#ffc2cf,#f49db2); color:#fff; font-size:22px; font-weight:900; box-shadow:0 4px 12px rgba(180,105,125,.28); }
@@ -90,7 +93,10 @@
     </div>
     <label>3. 山のある地方</label>
     <select id="region"><option>北海道</option><option>東北</option><option>関東</option><option>中部</option><option>近畿</option><option selected>中国</option><option>四国</option><option>九州・沖縄</option></select>
-    <label>4. 山の名前</label>
+    <label>4. 山の名前を文字で入れる</label>
+    <input id="mountainSearch" placeholder="例：京羅木山" autocomplete="off">
+    <div id="mountainCandidates" class="candidate-list"></div>
+    <label>候補から選ぶ</label>
     <select id="mountain"></select>
     <div id="customWrap" style="display:none"><label>山の名前を入力</label><input id="customMountain" placeholder="例：○○山"></div>
     <div class="mountain-info" id="mountainInfo"></div>
@@ -497,6 +503,27 @@ function setupMountains(){
   $("mountain").innerHTML=Object.entries(groups).map(([pref,items])=>`<optgroup label="${pref}">${items.map(([i,m])=>`<option value="${i}">${m[1]}</option>`).join("")}</optgroup>`).join("")+`<option value="custom">その他の山（自由入力）</option>`;
   updateMountain();
 }
+
+function renderMountainCandidates(){
+  const q=$("mountainSearch").value.trim();
+  const box=$("mountainCandidates");
+  if(!q){ box.innerHTML=""; return; }
+  const hits=MOUNTAINS.map((m,i)=>[i,m]).filter(([i,m])=>m[1].includes(q)||m[0].includes(q)||m[5].includes(q)).slice(0,8);
+  if(hits.length){
+    box.innerHTML=hits.map(([i,m])=>`<button type="button" class="candidate-btn" onclick="selectMountainCandidate(${i})">⛰️ ${esc(m[1])}（${esc(m[5])}・${esc(m[0])}）</button>`).join("");
+  }else{
+    box.innerHTML=`<div class="candidate-note">候補にありませんでした。</div><button type="button" class="candidate-btn" onclick="useTypedMountain()">✏️ 「${esc(q)}」という名前で記録する</button>`;
+  }
+}
+window.selectMountainCandidate=i=>{
+  const m=MOUNTAINS[i];
+  $("region").value=m[5]; setupMountains(); $("mountain").value=String(i); updateMountain();
+  $("mountainSearch").value=m[1]; $("mountainCandidates").innerHTML="";
+};
+window.useTypedMountain=()=>{
+  const q=$("mountainSearch").value.trim(); if(!q) return;
+  $("mountain").value="custom"; updateMountain(); $("customMountain").value=q; $("mountainCandidates").innerHTML="";
+};
 function updateMountain(){
   const v=$("mountain").value; $("customWrap").style.display=v==="custom"?"block":"none";
   if(v==="custom"){ $("mountainInfo").textContent="山の名前、登山口、レベルを自由に入れてね。"; updateTrailheads(null); $("distance").value=""; $("elevation").value=""; return; }
@@ -693,6 +720,7 @@ window.restoreEntry=async id=>{ await api(`/rest/v1/mountain_entries?id=eq.${id}
 window.deleteForever=async id=>{ if(!confirm("完全に削除しますか？")) return; await api(`/rest/v1/mountain_entries?id=eq.${id}`,{method:"DELETE"}); await load(); };
 $("region").addEventListener("change",setupMountains);
 $("mountain").addEventListener("change",updateMountain);
+$("mountainSearch").addEventListener("input",renderMountainCandidates);
 $("trailhead").addEventListener("change",()=>{$("customTrailhead").style.display=$("trailhead").value==="custom"?"block":"none";});
 $("save").addEventListener("click",save);
 $("cancelEdit").addEventListener("click",()=>{ editingId=null; editingImage=null; $("cancelEdit").style.display="none"; $("save").textContent="🌸 この記録を保存する"; });
