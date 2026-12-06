@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>よっしーの山さんぽ記録</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#8fbf7f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="山さんぽ">
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"Hiragino Maru Gothic ProN","Yu Gothic",system-ui,sans-serif; color:#4b3a2f; background:
+    linear-gradient(45deg, rgba(255,255,255,.35) 25%, transparent 25%, transparent 75%, rgba(255,255,255,.35) 75%),
+    linear-gradient(45deg, rgba(255,255,255,.35) 25%, transparent 25%, transparent 75%, rgba(255,255,255,.35) 75%),
+    linear-gradient(#dff2d5,#fff7df); background-size:42px 42px,42px 42px,100% 100%; background-position:0 0,21px 21px,0 0; }
+  header { text-align:center; padding:28px 16px 18px; }
+  .house { font-size:54px; line-height:1; filter:drop-shadow(0 4px 0 rgba(120,85,50,.18)); }
+  h1 { margin:8px 0 4px; font-size:34px; letter-spacing:.04em; color:#5d7d43; text-shadow:2px 2px #fff; }
+  .sub { font-weight:700; color:#8a6a52; }
+  main { max-width:760px; margin:0 auto; padding:0 14px 44px; }
+  section { background:rgba(255,253,246,.96); border:3px solid #d8b98a; border-radius:28px; padding:20px; margin:16px 0; box-shadow:0 6px 0 rgba(154,116,72,.22); }
+  h2 { margin:0 0 14px; color:#6b8e4e; font-size:23px; }
+  label { display:block; font-weight:800; margin:14px 0 6px; }
+  input,select,textarea { width:100%; padding:13px 14px; border:2px solid #d9c3a5; border-radius:16px; background:#fffdf7; font-size:17px; color:#4b3a2f; }
+  textarea { min-height:82px; resize:vertical; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media(max-width:560px){ .grid{grid-template-columns:1fr;} h1{font-size:29px;} }
+  .mountain-info { margin-top:12px; padding:13px 15px; border-radius:18px; background:#eef7e6; border:2px dashed #9abd7c; line-height:1.65; font-weight:700; }
+  button { cursor:pointer; font-family:inherit; }
+  .primary { width:100%; margin-top:18px; padding:16px; border:3px solid #7d5a3a; border-radius:999px; background:linear-gradient(#ffb7c5,#ff8fab); color:#fff; font-size:20px; font-weight:900; box-shadow:0 5px 0 #7d5a3a; }
+  .small { padding:9px 13px; border:2px solid #c9a876; border-radius:999px; background:#fff7e6; font-weight:800; color:#6b4d33; }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; text-align:center; }
+  .stat { background:#fff3d6; border:2px solid #ecd3a3; border-radius:20px; padding:13px 6px; }
+  .stat b { display:block; font-size:25px; color:#6b8e4e; }
+  .calendar-head { display:flex; align-items:center; justify-content:space-between; }
+  .calendar { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-top:12px; text-align:center; }
+  .dow { font-weight:900; color:#8a6a52; }
+  .day { min-height:48px; border-radius:14px; background:#fffaf0; border:1px solid #ead9bd; padding:5px 2px; font-weight:700; }
+  .day.has { background:#ffe4ec; border-color:#f2a7bb; }
+  .day.selected { outline:3px solid #8fbf7f; }
+  .card { background:#fffdf7; border:2px solid #e2c9a4; border-radius:24px; padding:17px; margin:14px 0; box-shadow:0 4px 0 rgba(154,116,72,.16); }
+  .card h3 { margin:0 0 6px; font-size:24px; color:#5d7d43; }
+  .meta { line-height:1.75; font-weight:700; }
+  .chips { display:flex; flex-wrap:wrap; gap:7px; margin:10px 0; }
+  .chip { background:#eef7e6; border:1px solid #b7d69d; border-radius:999px; padding:5px 10px; font-weight:800; }
+  .photo { width:100%; max-height:420px; object-fit:cover; border-radius:20px; margin-top:12px; border:3px solid #fff; box-shadow:0 3px 10px rgba(0,0,0,.12); }
+  .reactions { display:flex; flex-wrap:wrap; gap:8px; margin-top:13px; }
+  .reaction { border:2px solid #e4c7a1; background:#fff7e6; border-radius:999px; padding:9px 13px; font-size:17px; font-weight:900; }
+  .comments { margin-top:13px; background:#fff8ec; border-radius:16px; padding:11px; }
+  .comment { padding:6px 0; border-bottom:1px dashed #e2c9a4; }
+  .comment:last-child{border-bottom:0}
+  .comment-row { display:flex; gap:8px; margin-top:10px; }
+  .comment-row input{flex:1}
+  .danger { color:#a33; }
+  .praise { display:none; text-align:center; font-size:20px; font-weight:900; color:#d45d79; background:#ffe4ec; border-radius:20px; padding:15px; margin-top:14px; }
+  .burst { position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:20; }
+  .burst span { position:absolute; top:-40px; animation:fall 2.6s ease-in forwards; }
+  @keyframes fall { to { transform:translateY(110vh) rotate(260deg); opacity:.15; } }
+  .note { font-size:14px; color:#8a6a52; line-height:1.6; }
+</style>
+</head>
+<body>
+<header>
+  <div class="house">🏡🌲🐰</div>
+  <h1>よっしーの山さんぽ記録</h1>
+  <div class="sub">中国地方の山を、のんびり思い出に残そう</div>
+</header>
+<main>
+  <section>
+    <h2>🌼 今日の山を記録する</h2>
+    <label>名前</label>
+    <select id="name"><option>よっしー</option><option>ぱぱ</option><option>ぎん</option></select>
+    <div class="grid">
+      <div><label>日付</label><input id="date" type="date"></div>
+      <div><label>行った人数</label><select id="people"><option value="1">1人</option><option value="2" selected>2人</option><option value="3">3人</option><option value="4">4人</option><option value="5">5人</option><option value="6">6人</option><option value="7">7人</option><option value="8">8人</option><option value="9">9人</option><option value="10">10人以上</option></select></div>
+      <div><label>開始時間</label><input id="start" type="time"></div>
+      <div><label>終了時間</label><input id="end" type="time"></div>
+    </div>
+    <label>山の名前</label>
+    <select id="mountain"></select>
+    <div id="customWrap" style="display:none"><label>山の名前を入力</label><input id="customMountain" placeholder="例：○○山"></div>
+    <div class="mountain-info" id="mountainInfo"></div>
+    <div class="grid">
+      <div><label>登山口</label><input id="trailhead" placeholder="登山口"></div>
+      <div><label>レベル</label><select id="level"><option value="1">★1 やさしい</option><option value="2">★2 のんびり</option><option value="3">★3 しっかり</option><option value="4">★4 がんばる</option><option value="5">★5 かなり大変</option></select></div>
+      <div><label>天気</label><select id="weather"><option>☀️ 晴れ</option><option>🌤️ 晴れ時々くもり</option><option>☁️ くもり</option><option>🌧️ 雨</option><option>❄️ 雪</option><option>🌫️ 霧</option><option>💨 風が強い</option></select></div>
+      <div><label>疲れ具合</label><select id="fatigue"><option>😊 らくらく</option><option>🙂 少し疲れた</option><option>😅 疲れた</option><option>🥵 かなり疲れた</option><option>😵 へとへと</option></select></div>
+    </div>
+    <label>一緒にいった人・メモ</label>
+    <textarea id="memo" placeholder="景色、花、ごはん、楽しかったことなど"></textarea>
+    <label>写真</label>
+    <input id="photo" type="file" accept="image/*">
+    <button class="primary" id="save">🌸 記録する</button>
+    <div class="praise" id="praise"></div>
+    <p class="note">山の候補とレベルの目安はYAMAPの山・コース情報を参考にしています。登る前には、通行止めや天気を公式情報でも確認してね。</p>
+  </section>
+
+  <section>
+    <h2>🐿️ これまでの記録</h2>
+    <div class="stats">
+      <div class="stat"><b id="statCount">0</b>回の山さんぽ</div>
+      <div class="stat"><b id="statMountains">0</b>種類の山</div>
+      <div class="stat"><b id="statHours">0</b>時間</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="calendar-head"><button class="small" id="prevMonth">← 前の月</button><h2 id="monthTitle"></h2><button class="small" id="nextMonth">次の月 →</button></div>
+    <div class="calendar" id="calendar"></div>
+    <p class="note">🌸の日を押すと、その日の記録だけ見られます。もう一度押すと全部に戻ります。</p>
+  </section>
+
+  <section>
+    <h2>📖 山の思い出</h2>
+    <div id="feed">読み込み中…</div>
+  </section>
+
+  <section>
+    <h2>🧺 ゴミ箱</h2>
+    <div id="trash"></div>
+  </section>
+</main>
+<div class="burst" id="burst"></div>
+<script>
+const SUPABASE_URL = "https://bkenkqagtwkuimoygebs.supabase.co";
+const SUPABASE_KEY = "sb_publishable_sOt6llCMJuUwlDXVB9T06w_-zuxqAOi";
+const MOUNTAINS = [
+  ["鳥取県","大山","夏山登山道",4,"約5時間10分・標高1,729m"],
+  ["鳥取県","氷ノ山","わかさ氷ノ山スキー場・氷ノ越",4,"標高1,510m"],
+  ["鳥取県","扇ノ山","河合谷高原",2,"標高1,310m"],
+  ["鳥取県","三平山","三平山駐車場",2,"約2時間・標高1,009m"],
+  ["島根県","三瓶山","西の原・東の原",3,"標高1,126m"],
+  ["島根県","船通山","鳥上滝登山口",2,"約2時間10分・標高1,142m"],
+  ["島根県","弥山（出雲）","出雲大社裏",2,"標高506m"],
+  ["島根県","吾妻山","吾妻山ロッジ",3,"標高1,238m"],
+  ["岡山県","那岐山","那岐山登山口",3,"約4時間10分・標高1,255m"],
+  ["岡山県","蒜山","蒜山高原・塩釜",4,"三座縦走は約7時間・標高1,202m"],
+  ["岡山県","後山","駒の尾登山口",3,"標高1,355m"],
+  ["岡山県","熊山","熊山駅・伊部",2,"標高508m"],
+  ["岡山県","王子が岳","王子ヶ岳登山口",1,"約1時間30分・標高234m"],
+  ["岡山県","和気アルプス","和気駅",2,"標高差の小さい縦走"],
+  ["広島県","比婆山","ひろしま県民の森",3,"約3時間50分・標高1,261m"],
+  ["広島県","道後山","月見ヶ丘・岩樋",2,"標高1,271m"],
+  ["広島県","十方山","獅子ヶ谷登山口",3,"約3時間30分・標高1,328m"],
+  ["広島県","白木山","白木山駅",3,"約4時間30分・標高889m"],
+  ["広島県","深入山","いこいの村ひろしま",2,"標高1,153m"],
+  ["広島県","弥山（宮島）","紅葉谷・大聖院",2,"標高535m"],
+  ["広島県","三倉岳","朝原登山口",3,"標高701m"],
+  ["山口県","東鳳翩山","二ツ堂登山口",2,"標高734m"],
+  ["山口県","右田ヶ岳","右田ヶ岳登山口",2,"標高426m"],
+  ["山口県","大平山","大平山山頂公園・牟礼",1,"標高631m"],
+  ["山口県","文珠山","文珠山登山口",1,"標高663m"],
+  ["山口県","指月山","指月公園",1,"標高143m"]
+];
+let entries=[], comments=[], selectedDate="", viewDate=new Date();
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const headers={"apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"};
+async function api(path,opt={}){ const r=await fetch(SUPABASE_URL+path,{...opt,headers:{...headers,...(opt.headers||{})}}); if(!r.ok) throw new Error(await r.text()); return r.status===204?null:r.json(); }
+function today(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function setupMountains(){
+  const groups={}; MOUNTAINS.forEach((m,i)=>{(groups[m[0]]??=[]).push([i,m])});
+  $("mountain").innerHTML=Object.entries(groups).map(([pref,items])=>`<optgroup label="${pref}">${items.map(([i,m])=>`<option value="${i}">${m[1]}</option>`).join("")}</optgroup>`).join("")+`<option value="custom">その他の山（自由入力）</option>`;
+  updateMountain();
+}
+function updateMountain(){
+  const v=$("mountain").value; $("customWrap").style.display=v==="custom"?"block":"none";
+  if(v==="custom"){ $("mountainInfo").textContent="山の名前、登山口、レベルを自由に入れてね。"; return; }
+  const m=MOUNTAINS[Number(v)]; $("trailhead").value=m[2]; $("level").value=String(m[3]);
+  $("mountainInfo").innerHTML=`⛰️ ${esc(m[0])}・${esc(m[1])}<br>登山口：${esc(m[2])}／レベル：${"★".repeat(m[3])}${"☆".repeat(5-m[3])}<br>${esc(m[4])}`;
+}
+function duration(e){
+  if(!e.start_time||!e.end_time) return "";
+  let [sh,sm]=e.start_time.split(":").map(Number),[eh,em]=e.end_time.split(":").map(Number);
+  let mins=(eh*60+em)-(sh*60+sm); if(mins<0) mins+=1440;
+  return `${Math.floor(mins/60)}時間${mins%60?mins%60+"分":""}`;
+}
+function durationHours(e){
+  if(!e.start_time||!e.end_time) return 0;
+  let [sh,sm]=e.start_time.split(":").map(Number),[eh,em]=e.end_time.split(":").map(Number);
+  let mins=(eh*60+em)-(sh*60+sm); if(mins<0) mins+=1440; return mins/60;
+}
+async function uploadPhoto(file){
+  if(!file) return null;
+  const ext=(file.name.split(".").pop()||"jpg").toLowerCase();
+  const path=`mountain-${Date.now()}.${ext}`;
+  const r=await fetch(`${SUPABASE_URL}/storage/v1/object/photos/${path}`,{method:"POST",headers:{"apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY,"Content-Type":file.type||"image/jpeg"},body:file});
+  if(!r.ok) throw new Error("写真を送れませんでした");
+  return `${SUPABASE_URL}/storage/v1/object/public/photos/${path}`;
+}
+function celebrate(){
+  const msgs=["🌸 よくがんばりました！","🐰 山の思い出が増えたね","🌲 すてきな山さんぽでした","🏡 おつかれさまでした"];
+  $("praise").textContent=msgs[Math.floor(Math.random()*msgs.length)]; $("praise").style.display="block";
+  const icons=["🌸","🌼","🍃","🐰","🦋","🌲"];
+  $("burst").innerHTML=Array.from({length:42},(_,i)=>`<span style="left:${Math.random()*100}%;font-size:${18+Math.random()*24}px;animation-delay:${Math.random()*.7}s">${icons[i%icons.length]}</span>`).join("");
+  setTimeout(()=>$("burst").innerHTML="",3600);
+}
+async function save(){
+  const v=$("mountain").value;
+  const mountain=v==="custom"?$("customMountain").value.trim():MOUNTAINS[Number(v)][1];
+  const prefecture=v==="custom"?"":MOUNTAINS[Number(v)][0];
+  if(!mountain){ alert("山の名前を入れてね"); return; }
+  $("save").disabled=true; $("save").textContent="記録中…";
+  try{
+    const image_url=await uploadPhoto($("photo").files[0]);
+    await api("/rest/v1/mountain_entries",{method:"POST",headers:{"Prefer":"return=minimal"},body:JSON.stringify({
+      name:$("name").value, entry_date:$("date").value||today(), start_time:$("start").value||null, end_time:$("end").value||null,
+      mountain, prefecture, trailhead:$("trailhead").value.trim(), level:Number($("level").value),
+      weather:$("weather").value, fatigue:$("fatigue").value, people:Number($("people").value),
+      memo:$("memo").value.trim(), image_url
+    })});
+    $("memo").value=""; $("photo").value=""; celebrate(); await load();
+  }catch(e){ alert("記録できませんでした。少し待って、もう一度試してね。"); }
+  $("save").disabled=false; $("save").textContent="🌸 記録する";
+}
+async function load(){
+  try{
+    entries=await api("/rest/v1/mountain_entries?select=*&order=entry_date.desc,created_at.desc");
+    comments=await api("/rest/v1/mountain_comments?select=*&order=created_at.asc");
+  }catch(e){ $("feed").textContent="まだ記録を読み込めません。"; return; }
+  render();
+}
+function render(){
+  const active=entries.filter(e=>!e.deleted_at), trash=entries.filter(e=>e.deleted_at);
+  $("statCount").textContent=active.length;
+  $("statMountains").textContent=new Set(active.map(e=>e.mountain)).size;
+  $("statHours").textContent=Math.round(active.reduce((s,e)=>s+durationHours(e),0)*10)/10;
+  renderCalendar(active);
+  const shown=selectedDate?active.filter(e=>e.entry_date===selectedDate):active;
+  $("feed").innerHTML=shown.length?shown.map(card).join(""):"まだ記録がありません。最初の山さんぽを残そう🌼";
+  $("trash").innerHTML=trash.length?trash.map(e=>`<div class="card"><h3>${esc(e.mountain)}</h3><div class="meta">${esc(e.entry_date)}</div><div class="reactions"><button class="small" onclick="restoreEntry(${e.id})">戻す</button><button class="small danger" onclick="deleteForever(${e.id})">完全に削除</button></div></div>`).join(""):"ゴミ箱は空っぽです🧺";
+}
+function card(e){
+  const cs=comments.filter(c=>c.entry_id===e.id);
+  return `<article class="card">
+    <h3>⛰️ ${esc(e.mountain)}</h3>
+    <div class="meta">${esc(e.entry_date)}　${esc(e.name)}　${e.start_time?esc(e.start_time.slice(0,5)):""}${e.end_time?"〜"+esc(e.end_time.slice(0,5)):""} ${duration(e)?"（"+duration(e)+"）":""}</div>
+    <div class="chips">
+      ${e.prefecture?`<span class="chip">${esc(e.prefecture)}</span>`:""}
+      ${e.trailhead?`<span class="chip">登山口：${esc(e.trailhead)}</span>`:""}
+      <span class="chip">レベル ${"★".repeat(e.level||1)}${"☆".repeat(5-(e.level||1))}</span>
+      <span class="chip">${esc(e.weather||"")}</span>
+      <span class="chip">${esc(e.fatigue||"")}</span>
+      <span class="chip">👥 ${e.people||1}人</span>
+    </div>
+    ${e.memo?`<div class="meta">${esc(e.memo).replace(/\n/g,"<br>")}</div>`:""}
+    ${e.image_url?`<img class="photo" src="${esc(e.image_url)}" alt="山の写真">`:""}
+    <div class="reactions">
+      <button class="reaction" onclick="react(${e.id},'likes')">♥ ${e.likes||0}</button>
+      <button class="reaction" onclick="react(${e.id},'claps')">👏 ${e.claps||0}</button>
+      <button class="reaction" onclick="react(${e.id},'flowers')">🌸 ${e.flowers||0}</button>
+      <button class="small" onclick="trashEntry(${e.id})">🗑️ ゴミ箱へ</button>
+    </div>
+    <div class="comments">
+      ${cs.map(c=>`<div class="comment"><b>${esc(c.name)}</b>：${esc(c.body)}</div>`).join("")||"コメントはまだありません"}
+      <div class="comment-row"><input id="comment-${e.id}" placeholder="コメントを書く"><button class="small" onclick="addComment(${e.id})">送る</button></div>
+    </div>
+  </article>`;
+}
+function renderCalendar(active){
+  const y=viewDate.getFullYear(),m=viewDate.getMonth();
+  $("monthTitle").textContent=`${y}年${m+1}月`;
+  const first=new Date(y,m,1).getDay(), days=new Date(y,m+1,0).getDate();
+  const has=new Set(active.map(e=>e.entry_date));
+  let html=["日","月","火","水","木","金","土"].map(d=>`<div class="dow">${d}</div>`).join("");
+  html+="<div></div>".repeat(first);
+  for(let d=1;d<=days;d++){
+    const ds=`${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+    html+=`<button class="day ${has.has(ds)?"has":""} ${selectedDate===ds?"selected":""}" onclick="pickDate('${ds}')">${d}${has.has(ds)?"<br>🌸":""}</button>`;
+  }
+  $("calendar").innerHTML=html;
+}
+window.pickDate=ds=>{ selectedDate=selectedDate===ds?"":ds; render(); };
+window.react=async(id,field)=>{
+  const e=entries.find(x=>x.id===id); if(!e) return;
+  await api(`/rest/v1/mountain_entries?id=eq.${id}`,{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({[field]:(e[field]||0)+1})});
+  await load();
+};
+window.addComment=async id=>{
+  const input=$("comment-"+id), body=input.value.trim(); if(!body) return;
+  await api("/rest/v1/mountain_comments",{method:"POST",headers:{"Prefer":"return=minimal"},body:JSON.stringify({entry_id:id,name:$("name").value,body})});
+  await load();
+};
+window.trashEntry=async id=>{ await api(`/rest/v1/mountain_entries?id=eq.${id}`,{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({deleted_at:new Date().toISOString()})}); await load(); };
+window.restoreEntry=async id=>{ await api(`/rest/v1/mountain_entries?id=eq.${id}`,{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({deleted_at:null})}); await load(); };
+window.deleteForever=async id=>{ if(!confirm("完全に削除しますか？")) return; await api(`/rest/v1/mountain_entries?id=eq.${id}`,{method:"DELETE"}); await load(); };
+$("mountain").addEventListener("change",updateMountain);
+$("save").addEventListener("click",save);
+$("prevMonth").onclick=()=>{viewDate.setMonth(viewDate.getMonth()-1);render();};
+$("nextMonth").onclick=()=>{viewDate.setMonth(viewDate.getMonth()+1);render();};
+$("date").value=today();
+setupMountains(); load();
+</script>
+</body>
+</html>
