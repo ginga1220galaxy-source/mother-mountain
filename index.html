@@ -57,6 +57,10 @@
   .burst { position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:20; }
   .burst span { position:absolute; top:-40px; animation:fall 2.6s ease-in forwards; }
   @keyframes fall { to { transform:translateY(110vh) rotate(260deg); opacity:.15; } }
+  .tag-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:8px; }
+  .tag-choice { display:flex; align-items:center; gap:8px; background:#fff8ec; border:2px solid #ead9bd; border-radius:16px; padding:12px; font-weight:800; }
+  .tag-choice input { width:24px; height:24px; min-height:auto; }
+  @media(max-width:560px){ .tag-grid{grid-template-columns:1fr 1fr;} }
   .note { font-size:14px; color:#8a6a52; line-height:1.6; }
 </style>
 </head>
@@ -92,11 +96,26 @@
       <div><label>登った高さ</label><input id="elevation" type="number" min="0" step="1" inputmode="numeric" placeholder="例：650 m"></div>
       <div><label>疲れ具合</label><select id="fatigue"><option>😊 らくらく</option><option>🙂 少し疲れた</option><option>😅 疲れた</option><option>🥵 かなり疲れた</option><option>😵 へとへと</option></select></div>
     </div>
+    <div class="grid">
+      <div><label>山頂まで行った？</label><select id="summit"><option>⛰️ 登頂した</option><option>🌿 途中まで</option><option>🚶 山頂は目指さず散策</option></select></div>
+      <div><label>一緒にいった人の名前</label><input id="companions" placeholder="例：ぱぱ、友達"></div>
+    </div>
+    <label>思い出タグ</label>
+    <div class="tag-grid" id="tags">
+      <label class="tag-choice"><input type="checkbox" value="🌸 花">🌸 花</label>
+      <label class="tag-choice"><input type="checkbox" value="🏞️ 景色">🏞️ 景色</label>
+      <label class="tag-choice"><input type="checkbox" value="♨️ 温泉">♨️ 温泉</label>
+      <label class="tag-choice"><input type="checkbox" value="🍙 ごはん">🍙 ごはん</label>
+      <label class="tag-choice"><input type="checkbox" value="🦋 生きもの">🦋 生きもの</label>
+      <label class="tag-choice"><input type="checkbox" value="📷 写真">📷 写真</label>
+    </div>
     <label>7. 思い出メモ</label>
     <textarea id="memo" placeholder="一緒に行った人、景色、花、ごはんなど"></textarea>
     <label>写真（なくても大丈夫）</label>
     <input id="photo" type="file" accept="image/*">
     <button class="primary" id="save">🌸 この記録を保存する</button>
+    <button class="small" id="cancelEdit" style="display:none;margin-top:12px">修正をやめる</button>
+    <button class="small" id="addWishlist" style="margin-top:12px">🌟 この山を行きたい山リストへ</button>
     <div class="praise" id="praise"></div>
     <p class="note">山の候補とレベルの目安はYAMAPの山・コース情報を参考にしています。登る前には、通行止めや天気を公式情報でも確認してね。</p>
   </section>
@@ -121,6 +140,11 @@
       <div class="stat"><b id="yearMountains">0</b>種類の山</div>
       <div class="stat"><b id="yearMaxLevel">-</b>最高レベル</div>
     </div>
+  </section>
+
+  <section>
+    <h2>🌟 行きたい山リスト</h2>
+    <div id="wishlist">読み込み中…</div>
   </section>
 
   <section>
@@ -354,7 +378,7 @@ const COURSE_STATS = {
 "剣山":[5,500],"石鎚山":[9,800],"飯野山":[4,350],"三嶺":[12,1100],"瓶ヶ森":[5,400],"笹ヶ峰":[8,800],"東赤石山":[10,900],"寒風山":[7,700],"星ヶ城山":[4,400],"大滝山":[5,500],
 "くじゅう連山":[12,1000],"宝満山":[6,600],"韓国岳":[6,500],"立花山":[4,300],"阿蘇山":[6,500],"祖母山":[10,900],"開聞岳":[8,800],"宮之浦岳":[16,1400],"由布岳":[7,700],"英彦山":[7,700]
 };
-let entries=[], comments=[], selectedDate="", viewDate=new Date();
+let entries=[], comments=[], wishlist=[], selectedDate="", viewDate=new Date(), editingId=null, editingImage=null;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const headers={"apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"};
@@ -415,14 +439,22 @@ async function save(){
   if(!mountain){ alert("山の名前を入れてね"); return; }
   $("save").disabled=true; $("save").textContent="記録中…";
   try{
-    const image_url=await uploadPhoto($("photo").files[0]);
-    await api("/rest/v1/mountain_entries",{method:"POST",headers:{"Prefer":"return=minimal"},body:JSON.stringify({
+    const uploaded=await uploadPhoto($("photo").files[0]);
+    const image_url=uploaded||editingImage;
+    const payload={
       name:$("name").value, entry_date:$("date").value||today(), start_time:$("start").value||null, end_time:$("end").value||null,
       mountain, prefecture, trailhead:selectedTrailhead(), level:Number($("level").value),
       weather:$("weather").value, fatigue:$("fatigue").value, people:Number($("people").value), distance_km:$("distance").value?Number($("distance").value):null, elevation_gain_m:$("elevation").value?Number($("elevation").value):null,
+      summit_status:$("summit").value, companions:$("companions").value.trim(),
+      tags:[...document.querySelectorAll("#tags input:checked")].map(x=>x.value).join(","),
       memo:$("memo").value.trim(), image_url
-    })});
-    $("memo").value=""; $("photo").value=""; $("distance").value=""; $("elevation").value=""; celebrate(); await load();
+    };
+    if(editingId){
+      await api(`/rest/v1/mountain_entries?id=eq.${editingId}`,{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify(payload)});
+    }else{
+      await api("/rest/v1/mountain_entries",{method:"POST",headers:{"Prefer":"return=minimal"},body:JSON.stringify(payload)});
+    }
+    $("memo").value=""; $("photo").value=""; $("companions").value=""; document.querySelectorAll("#tags input").forEach(x=>x.checked=false); editingId=null; editingImage=null; $("cancelEdit").style.display="none"; $("save").textContent="🌸 この記録を保存する"; celebrate(); await load();
   }catch(e){ alert("記録できませんでした。少し待って、もう一度試してね。"); }
   $("save").disabled=false; $("save").textContent="🌸 この記録を保存する";
 }
@@ -430,6 +462,7 @@ async function load(){
   try{
     entries=await api("/rest/v1/mountain_entries?select=*&order=entry_date.desc,created_at.desc");
     comments=await api("/rest/v1/mountain_comments?select=*&order=created_at.asc");
+    wishlist=await api("/rest/v1/mountain_wishlist?select=*&order=created_at.desc");
   }catch(e){ $("feed").textContent="まだ記録を読み込めません。"; return; }
   render();
 }
@@ -452,6 +485,8 @@ function render(){
   $("yearElevation").textContent=Math.round(sum(yearly,e=>e.elevation_gain_m)).toLocaleString();
   $("yearMountains").textContent=new Set(yearly.map(e=>e.mountain)).size;
   $("yearMaxLevel").textContent=yearly.length?"★"+Math.max(...yearly.map(e=>e.level||1)):"-";
+  window.mountainCounts={}; active.forEach(e=>window.mountainCounts[e.mountain]=(window.mountainCounts[e.mountain]||0)+1);
+  renderWishlist();
   renderCalendar(active);
   const shown=selectedDate?active.filter(e=>e.entry_date===selectedDate):active;
   $("feed").innerHTML=shown.length?shown.map(card).join(""):"まだ記録がありません。最初の山さんぽを残そう🌼";
@@ -471,6 +506,10 @@ function card(e){
       <span class="chip">👥 ${e.people||1}人</span>
       ${e.distance_km?`<span class="chip">🥾 ${e.distance_km}km</span>`:""}
       ${e.elevation_gain_m?`<span class="chip">⛰️ 登り ${Number(e.elevation_gain_m).toLocaleString()}m</span>`:""}
+      ${e.summit_status?`<span class="chip">${esc(e.summit_status)}</span>`:""}
+      ${e.companions?`<span class="chip">一緒：${esc(e.companions)}</span>`:""}
+      ${(window.mountainCounts&&window.mountainCounts[e.mountain]>1)?`<span class="chip">この山 ${window.mountainCounts[e.mountain]}回目</span>`:""}
+      ${e.tags?e.tags.split(",").map(t=>`<span class="chip">${esc(t)}</span>`).join(""):""}
     </div>
     ${e.memo?`<div class="meta">${esc(e.memo).replace(/\n/g,"<br>")}</div>`:""}
     ${e.image_url?`<img class="photo" src="${esc(e.image_url)}" alt="山の写真">`:""}
@@ -478,7 +517,7 @@ function card(e){
       <button class="reaction" onclick="react(${e.id},'likes')">♥ ${e.likes||0}</button>
       <button class="reaction" onclick="react(${e.id},'claps')">👏 ${e.claps||0}</button>
       <button class="reaction" onclick="react(${e.id},'flowers')">🌸 ${e.flowers||0}</button>
-      <button class="small" onclick="trashEntry(${e.id})">🗑️ ゴミ箱へ</button>
+      <button class="small" onclick="editEntry(${e.id})">✏️ 修正する</button><button class="small" onclick="trashEntry(${e.id})">🗑️ ゴミ箱へ</button>
     </div>
     <div class="comments">
       ${cs.map(c=>`<div class="comment"><b>${esc(c.name)}</b>：${esc(c.body)}</div>`).join("")||"コメントはまだありません"}
@@ -499,6 +538,38 @@ function renderCalendar(active){
   }
   $("calendar").innerHTML=html;
 }
+function renderWishlist(){
+  $("wishlist").innerHTML=wishlist.length?wishlist.map(w=>`<div class="card"><h3>🌟 ${esc(w.mountain)}</h3><div class="meta">${esc(w.region||"")} ${esc(w.prefecture||"")}${w.trailhead?"／登山口："+esc(w.trailhead):""}／レベル ${"★".repeat(w.level||1)}</div><div class="reactions"><button class="small" onclick="useWishlist(${w.id})">この山を記録する</button><button class="small danger" onclick="deleteWishlist(${w.id})">リストから消す</button></div></div>`).join(""):"まだありません。上の山を選んで「行きたい山リストへ」を押してね。";
+}
+window.useWishlist=id=>{
+  const w=wishlist.find(x=>x.id===id); if(!w) return;
+  if(w.region){ $("region").value=w.region; setupMountains(); }
+  const idx=MOUNTAINS.findIndex(m=>m[1]===w.mountain);
+  if(idx>=0){ $("mountain").value=String(idx); updateMountain(); }
+  else { $("mountain").value="custom"; updateMountain(); $("customMountain").value=w.mountain; }
+  if(w.trailhead){ const opt=[...$("trailhead").options].find(o=>o.value===w.trailhead); if(opt) $("trailhead").value=w.trailhead; else { $("trailhead").value="custom"; $("customTrailhead").style.display="block"; $("customTrailhead").value=w.trailhead; } }
+  window.scrollTo({top:0,behavior:"smooth"});
+};
+window.deleteWishlist=async id=>{ await api(`/rest/v1/mountain_wishlist?id=eq.${id}`,{method:"DELETE"}); await load(); };
+window.editEntry=id=>{
+  const e=entries.find(x=>x.id===id); if(!e) return;
+  editingId=id; editingImage=e.image_url||null;
+  $("name").value=e.name||"よっしー"; $("date").value=e.entry_date||today();
+  $("people").value=String(Math.min(e.people||1,10));
+  $("start").value=e.start_time?e.start_time.slice(0,5):""; $("end").value=e.end_time?e.end_time.slice(0,5):"";
+  const idx=MOUNTAINS.findIndex(m=>m[1]===e.mountain);
+  if(idx>=0){ $("region").value=MOUNTAINS[idx][5]; setupMountains(); $("mountain").value=String(idx); updateMountain(); }
+  else { $("mountain").value="custom"; updateMountain(); $("customMountain").value=e.mountain; }
+  if(e.trailhead){ const opt=[...$("trailhead").options].find(o=>o.value===e.trailhead); if(opt) $("trailhead").value=e.trailhead; else { $("trailhead").value="custom"; $("customTrailhead").style.display="block"; $("customTrailhead").value=e.trailhead; } }
+  $("level").value=String(e.level||2); $("weather").value=e.weather||"☀️ 晴れ"; $("fatigue").value=e.fatigue||"😊 らくらく";
+  $("distance").value=e.distance_km||""; $("elevation").value=e.elevation_gain_m||"";
+  $("summit").value=e.summit_status||"⛰️ 登頂した"; $("companions").value=e.companions||"";
+  const tagSet=new Set((e.tags||"").split(","));
+  document.querySelectorAll("#tags input").forEach(x=>x.checked=tagSet.has(x.value));
+  $("memo").value=e.memo||"";
+  $("save").textContent="✏️ 修正を保存する"; $("cancelEdit").style.display="inline-block";
+  window.scrollTo({top:0,behavior:"smooth"});
+};
 window.pickDate=ds=>{ selectedDate=selectedDate===ds?"":ds; render(); };
 window.react=async(id,field)=>{
   const e=entries.find(x=>x.id===id); if(!e) return;
@@ -517,6 +588,18 @@ $("region").addEventListener("change",setupMountains);
 $("mountain").addEventListener("change",updateMountain);
 $("trailhead").addEventListener("change",()=>{$("customTrailhead").style.display=$("trailhead").value==="custom"?"block":"none";});
 $("save").addEventListener("click",save);
+$("cancelEdit").addEventListener("click",()=>{ editingId=null; editingImage=null; $("cancelEdit").style.display="none"; $("save").textContent="🌸 この記録を保存する"; });
+$("addWishlist").addEventListener("click",async()=>{
+  const v=$("mountain").value;
+  const mountain=v==="custom"?$("customMountain").value.trim():MOUNTAINS[Number(v)][1];
+  if(!mountain){ alert("山の名前を入れてね"); return; }
+  await api("/rest/v1/mountain_wishlist",{method:"POST",headers:{"Prefer":"return=minimal"},body:JSON.stringify({
+    name:$("name").value, region:$("region").value,
+    prefecture:v==="custom"?"":MOUNTAINS[Number(v)][0], mountain,
+    trailhead:selectedTrailhead(), level:Number($("level").value)
+  })});
+  await load(); alert("行きたい山リストに入れたよ🌟");
+});
 $("prevMonth").onclick=()=>{viewDate.setMonth(viewDate.getMonth()-1);render();};
 $("nextMonth").onclick=()=>{viewDate.setMonth(viewDate.getMonth()+1);render();};
 $("date").value=today();
