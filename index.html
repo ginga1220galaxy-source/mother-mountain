@@ -11,43 +11,42 @@
 <meta name="apple-mobile-web-app-title" content="山さんぽ">
 <style>
   * { box-sizing: border-box; }
-  body { margin:0; font-family:"Hiragino Maru Gothic ProN","Yu Gothic",system-ui,sans-serif; color:#4b3a2f; background:
-    linear-gradient(45deg, rgba(255,255,255,.35) 25%, transparent 25%, transparent 75%, rgba(255,255,255,.35) 75%),
-    linear-gradient(45deg, rgba(255,255,255,.35) 25%, transparent 25%, transparent 75%, rgba(255,255,255,.35) 75%),
-    linear-gradient(#dff2d5,#fff7df); background-size:42px 42px,42px 42px,100% 100%; background-position:0 0,21px 21px,0 0; }
+  body { margin:0; font-family:"Hiragino Maru Gothic ProN","Yu Gothic",system-ui,sans-serif; color:#51453c; font-size:18px; line-height:1.65; background:linear-gradient(#eef7e8,#fffaf0 55%,#fff3f0); }
   header { text-align:center; padding:28px 16px 18px; }
-  .house { font-size:54px; line-height:1; filter:drop-shadow(0 4px 0 rgba(120,85,50,.18)); }
-  h1 { margin:8px 0 4px; font-size:34px; letter-spacing:.04em; color:#5d7d43; text-shadow:2px 2px #fff; }
+  .house { font-size:46px; line-height:1; filter:drop-shadow(0 4px 0 rgba(120,85,50,.18)); }
+  h1 { margin:8px 0 4px; font-size:36px; letter-spacing:.03em; color:#5f7f4c; text-shadow:2px 2px #fff; }
   .sub { font-weight:700; color:#8a6a52; }
   main { max-width:760px; margin:0 auto; padding:0 14px 44px; }
-  section { background:rgba(255,253,246,.96); border:3px solid #d8b98a; border-radius:28px; padding:20px; margin:16px 0; box-shadow:0 6px 0 rgba(154,116,72,.22); }
-  h2 { margin:0 0 14px; color:#6b8e4e; font-size:23px; }
-  label { display:block; font-weight:800; margin:14px 0 6px; }
-  input,select,textarea { width:100%; padding:13px 14px; border:2px solid #d9c3a5; border-radius:16px; background:#fffdf7; font-size:17px; color:#4b3a2f; }
+  section { background:rgba(255,253,248,.97); border:2px solid #e3d2b8; border-radius:30px; padding:24px; margin:18px 0; box-shadow:0 5px 18px rgba(120,95,65,.12); }
+  h2 { margin:0 0 16px; color:#5f7f4c; font-size:26px; }
+  h3 { color:#6b7f57; font-size:21px; margin:22px 0 10px; }
+  .guide { background:#f3f8ec; border:1px solid #d7e6c8; border-radius:18px; padding:13px 15px; font-weight:700; color:#5d6b52; }
+  label { display:block; font-weight:800; font-size:19px; margin:18px 0 7px; color:#5a4a3d; }
+  input,select,textarea { width:100%; min-height:56px; padding:14px 15px; border:2px solid #d8c6aa; border-radius:18px; background:#fffef9; font-size:19px; color:#51453c; }
   textarea { min-height:82px; resize:vertical; }
   .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
   @media(max-width:560px){ .grid{grid-template-columns:1fr;} h1{font-size:29px;} }
   .mountain-info { margin-top:12px; padding:13px 15px; border-radius:18px; background:#eef7e6; border:2px dashed #9abd7c; line-height:1.65; font-weight:700; }
   button { cursor:pointer; font-family:inherit; }
-  .primary { width:100%; margin-top:18px; padding:16px; border:3px solid #7d5a3a; border-radius:999px; background:linear-gradient(#ffb7c5,#ff8fab); color:#fff; font-size:20px; font-weight:900; box-shadow:0 5px 0 #7d5a3a; }
-  .small { padding:9px 13px; border:2px solid #c9a876; border-radius:999px; background:#fff7e6; font-weight:800; color:#6b4d33; }
+  .primary { width:100%; min-height:64px; margin-top:22px; padding:17px; border:2px solid #c97b8d; border-radius:999px; background:linear-gradient(#ffc2cf,#f49db2); color:#fff; font-size:22px; font-weight:900; box-shadow:0 4px 12px rgba(180,105,125,.28); }
+  .small { min-height:48px; padding:11px 16px; font-size:17px; border:2px solid #c9a876; border-radius:999px; background:#fff7e6; font-weight:800; color:#6b4d33; }
   .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; text-align:center; }
   .stat { background:#fff3d6; border:2px solid #ecd3a3; border-radius:20px; padding:13px 6px; }
-  .stat b { display:block; font-size:25px; color:#6b8e4e; }
+  .stat b { display:block; font-size:27px; color:#6b8e4e; }
   .calendar-head { display:flex; align-items:center; justify-content:space-between; }
   .calendar { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-top:12px; text-align:center; }
   .dow { font-weight:900; color:#8a6a52; }
-  .day { min-height:48px; border-radius:14px; background:#fffaf0; border:1px solid #ead9bd; padding:5px 2px; font-weight:700; }
+  .day { min-height:56px; font-size:18px; border-radius:14px; background:#fffaf0; border:1px solid #ead9bd; padding:5px 2px; font-weight:700; }
   .day.has { background:#ffe4ec; border-color:#f2a7bb; }
   .day.selected { outline:3px solid #8fbf7f; }
   .card { background:#fffdf7; border:2px solid #e2c9a4; border-radius:24px; padding:17px; margin:14px 0; box-shadow:0 4px 0 rgba(154,116,72,.16); }
-  .card h3 { margin:0 0 6px; font-size:24px; color:#5d7d43; }
+  .card h3 { margin:0 0 6px; font-size:26px; color:#5d7d43; }
   .meta { line-height:1.75; font-weight:700; }
   .chips { display:flex; flex-wrap:wrap; gap:7px; margin:10px 0; }
   .chip { background:#eef7e6; border:1px solid #b7d69d; border-radius:999px; padding:5px 10px; font-weight:800; }
   .photo { width:100%; max-height:420px; object-fit:cover; border-radius:20px; margin-top:12px; border:3px solid #fff; box-shadow:0 3px 10px rgba(0,0,0,.12); }
   .reactions { display:flex; flex-wrap:wrap; gap:8px; margin-top:13px; }
-  .reaction { border:2px solid #e4c7a1; background:#fff7e6; border-radius:999px; padding:9px 13px; font-size:17px; font-weight:900; }
+  .reaction { min-height:50px; border:2px solid #e4c7a1; background:#fff7e6; border-radius:999px; padding:11px 15px; font-size:18px; font-weight:900; }
   .comments { margin-top:13px; background:#fff8ec; border-radius:16px; padding:11px; }
   .comment { padding:6px 0; border-bottom:1px dashed #e2c9a4; }
   .comment:last-child{border-bottom:0}
@@ -63,46 +62,47 @@
 </head>
 <body>
 <header>
-  <div class="house">🏡🌲🐰</div>
+  <div class="house">🏡 🌲 🌸</div>
   <h1>よっしーの山さんぽ記録</h1>
   <div class="sub">全国の山を、のんびり思い出に残そう</div>
 </header>
 <main>
   <section>
-    <h2>🌼 今日の山を記録する</h2>
-    <label>名前</label>
+    <h2>🌼 山の記録を書く</h2>
+    <div class="guide">上から順に選んでいくだけで大丈夫です。分からないところは空欄でも記録できます。</div>
+    <label>1. 名前</label>
     <select id="name"><option>よっしー</option><option>ぱぱ</option><option>ぎん</option></select>
     <div class="grid">
-      <div><label>日付</label><input id="date" type="date"></div>
-      <div><label>行った人数</label><select id="people"><option value="1">1人</option><option value="2" selected>2人</option><option value="3">3人</option><option value="4">4人</option><option value="5">5人</option><option value="6">6人</option><option value="7">7人</option><option value="8">8人</option><option value="9">9人</option><option value="10">10人以上</option></select></div>
-      <div><label>開始時間</label><input id="start" type="time"></div>
-      <div><label>終了時間</label><input id="end" type="time"></div>
+      <div><label>2. 行った日</label><input id="date" type="date"></div>
+      <div><label>一緒に行った人数</label><select id="people"><option value="1">1人</option><option value="2" selected>2人</option><option value="3">3人</option><option value="4">4人</option><option value="5">5人</option><option value="6">6人</option><option value="7">7人</option><option value="8">8人</option><option value="9">9人</option><option value="10">10人以上</option></select></div>
+      <div><label>登り始めた時間</label><input id="start" type="time"></div>
+      <div><label>下り終わった時間</label><input id="end" type="time"></div>
     </div>
-    <label>地方</label>
+    <label>3. 山のある地方</label>
     <select id="region"><option>北海道</option><option>東北</option><option>関東</option><option>中部</option><option>近畿</option><option selected>中国</option><option>四国</option><option>九州・沖縄</option></select>
-    <label>山の名前</label>
+    <label>4. 山の名前</label>
     <select id="mountain"></select>
     <div id="customWrap" style="display:none"><label>山の名前を入力</label><input id="customMountain" placeholder="例：○○山"></div>
     <div class="mountain-info" id="mountainInfo"></div>
     <div class="grid">
-      <div><label>登山口</label><select id="trailhead"></select><input id="customTrailhead" placeholder="登山口を入力" style="display:none;margin-top:8px"></div>
-      <div><label>レベル</label><select id="level"><option value="1">★1 やさしい</option><option value="2">★2 のんびり</option><option value="3">★3 しっかり</option><option value="4">★4 がんばる</option><option value="5">★5 かなり大変</option></select></div>
-      <div><label>天気</label><select id="weather"><option>☀️ 晴れ</option><option>🌤️ 晴れ時々くもり</option><option>☁️ くもり</option><option>🌧️ 雨</option><option>❄️ 雪</option><option>🌫️ 霧</option><option>💨 風が強い</option></select></div>
-      <div><label>歩いた距離（km）</label><input id="distance" type="number" min="0" step="0.1" inputmode="decimal" placeholder="例：6.5"></div>
-      <div><label>登った高さ（m）</label><input id="elevation" type="number" min="0" step="1" inputmode="numeric" placeholder="例：650"></div>
+      <div><label>5. 登山口</label><select id="trailhead"></select><input id="customTrailhead" placeholder="登山口を入力" style="display:none;margin-top:8px"></div>
+      <div><label>山のレベル</label><select id="level"><option value="1">★1 やさしい</option><option value="2">★2 のんびり</option><option value="3">★3 しっかり</option><option value="4">★4 がんばる</option><option value="5">★5 かなり大変</option></select></div>
+      <div><label>6. 天気</label><select id="weather"><option>☀️ 晴れ</option><option>🌤️ 晴れ時々くもり</option><option>☁️ くもり</option><option>🌧️ 雨</option><option>❄️ 雪</option><option>🌫️ 霧</option><option>💨 風が強い</option></select></div>
+      <div><label>歩いた距離</label><input id="distance" type="number" min="0" step="0.1" inputmode="decimal" placeholder="例：6.5 km"></div>
+      <div><label>登った高さ</label><input id="elevation" type="number" min="0" step="1" inputmode="numeric" placeholder="例：650 m"></div>
       <div><label>疲れ具合</label><select id="fatigue"><option>😊 らくらく</option><option>🙂 少し疲れた</option><option>😅 疲れた</option><option>🥵 かなり疲れた</option><option>😵 へとへと</option></select></div>
     </div>
-    <label>一緒にいった人・メモ</label>
-    <textarea id="memo" placeholder="景色、花、ごはん、楽しかったことなど"></textarea>
-    <label>写真</label>
+    <label>7. 思い出メモ</label>
+    <textarea id="memo" placeholder="一緒に行った人、景色、花、ごはんなど"></textarea>
+    <label>写真（なくても大丈夫）</label>
     <input id="photo" type="file" accept="image/*">
-    <button class="primary" id="save">🌸 記録する</button>
+    <button class="primary" id="save">🌸 この記録を保存する</button>
     <div class="praise" id="praise"></div>
     <p class="note">山の候補とレベルの目安はYAMAPの山・コース情報を参考にしています。登る前には、通行止めや天気を公式情報でも確認してね。</p>
   </section>
 
   <section>
-    <h2>🐿️ これまでの記録</h2>
+    <h2>🐿️ これまでのまとめ</h2>
     <h3>ぜんぶのまとめ</h3>
     <div class="stats">
       <div class="stat"><b id="statCount">0</b>回の山さんぽ</div>
@@ -130,7 +130,7 @@
   </section>
 
   <section>
-    <h2>📖 山の思い出</h2>
+    <h2>📖 みんなの山の思い出</h2>
     <div id="feed">読み込み中…</div>
   </section>
 
@@ -414,7 +414,7 @@ async function save(){
     })});
     $("memo").value=""; $("photo").value=""; $("distance").value=""; $("elevation").value=""; celebrate(); await load();
   }catch(e){ alert("記録できませんでした。少し待って、もう一度試してね。"); }
-  $("save").disabled=false; $("save").textContent="🌸 記録する";
+  $("save").disabled=false; $("save").textContent="🌸 この記録を保存する";
 }
 async function load(){
   try{
