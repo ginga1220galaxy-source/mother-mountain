@@ -62,6 +62,7 @@
   .tag-choice input { width:24px; height:24px; min-height:auto; }
   @media(max-width:560px){ .tag-grid{grid-template-columns:1fr 1fr;} }
   .note { font-size:14px; color:#8a6a52; line-height:1.6; }
+  .comment-delete{float:right;border:1px solid #d9a05b;border-radius:999px;background:#fff;color:#9a5a13;padding:7px 13px;font-size:15px;font-weight:800}
 </style>
 </head>
 <body>
@@ -520,7 +521,7 @@ function card(e){
       <button class="small" onclick="editEntry(${e.id})">✏️ 修正する</button><button class="small" onclick="trashEntry(${e.id})">🗑️ ゴミ箱へ</button>
     </div>
     <div class="comments">
-      ${cs.map(c=>`<div class="comment"><b>${esc(c.name)}</b>：${esc(c.body)}</div>`).join("")||"コメントはまだありません"}
+      ${cs.map(c=>`<div class="comment"><button class="comment-delete" onclick="deleteComment(${c.id})">削除</button><b>${esc(c.name)}</b>：${esc(c.body)}</div>`).join("")||"コメントはまだありません"}
       <div class="comment-row"><input id="comment-${e.id}" placeholder="コメントを書く"><button class="small" onclick="addComment(${e.id})">送る</button></div>
     </div>
   </article>`;
@@ -581,6 +582,7 @@ window.addComment=async id=>{
   await api("/rest/v1/mountain_comments",{method:"POST",headers:{"Prefer":"return=minimal"},body:JSON.stringify({entry_id:id,name:$("name").value,body})});
   await load();
 };
+window.deleteComment=async id=>{ if(!confirm("このコメントを削除しますか？")) return; await api(`/rest/v1/mountain_comments?id=eq.${id}`,{method:"DELETE"}); await load(); };
 window.trashEntry=async id=>{ await api(`/rest/v1/mountain_entries?id=eq.${id}`,{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({deleted_at:new Date().toISOString()})}); await load(); };
 window.restoreEntry=async id=>{ await api(`/rest/v1/mountain_entries?id=eq.${id}`,{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({deleted_at:null})}); await load(); };
 window.deleteForever=async id=>{ if(!confirm("完全に削除しますか？")) return; await api(`/rest/v1/mountain_entries?id=eq.${id}`,{method:"DELETE"}); await load(); };
