@@ -87,7 +87,7 @@
     <select id="name"><option>よっしー</option><option>ぱぱ</option><option>ぎん</option></select>
     <div class="grid">
       <div><label>2. 行った日</label><input id="date" type="date"></div>
-      <div><label>一緒に行った人数</label><select id="people"><option value="1">1人</option><option value="2" selected>2人</option><option value="3">3人</option><option value="4">4人</option><option value="5">5人</option><option value="6">6人</option><option value="7">7人</option><option value="8">8人</option><option value="9">9人</option><option value="10">10人以上</option></select></div>
+      <div><label>一緒に行った人数</label><input id="people" type="number" min="1" step="1" inputmode="numeric" value="2" placeholder="例：12"></div>
       <div><label>登り始めた時間</label><input id="start" type="time"></div>
       <div><label>下り終わった時間</label><input id="end" type="time"></div>
     </div>
@@ -690,7 +690,7 @@ window.editEntry=id=>{
   const e=entries.find(x=>x.id===id); if(!e) return;
   editingId=id; editingImage=e.image_url||null;
   $("name").value=e.name||"よっしー"; $("date").value=e.entry_date||today();
-  $("people").value=String(Math.min(e.people||1,10));
+  $("people").value=e.people||1;
   $("start").value=e.start_time?e.start_time.slice(0,5):""; $("end").value=e.end_time?e.end_time.slice(0,5):"";
   const idx=MOUNTAINS.findIndex(m=>m[1]===e.mountain);
   if(idx>=0){ $("region").value=MOUNTAINS[idx][5]; setupMountains(); $("mountain").value=String(idx); updateMountain(); }
