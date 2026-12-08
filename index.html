@@ -101,10 +101,10 @@
     <div id="customWrap" style="display:none"><label>山の名前を入力</label><input id="customMountain" placeholder="例：○○山"></div>
     <div class="mountain-info" id="mountainInfo"></div>
     <label>縦走した山（あれば）</label>
-    <div id="traverseList"><select class="traverseMountain"><option value="">選ばない</option></select></div>
+    <div id="traverseList"><input class="traverseMountain" placeholder="例：○○山"></div>
     <button type="button" class="small" id="addTraverse">＋ 山を追加</button>
     <div class="grid">
-      <div><label>5. 登山口</label><select id="trailhead"></select><input id="customTrailhead" placeholder="登山口を入力" style="display:none;margin-top:8px"></div>
+      <div><label>5. 登山口</label><select id="trailhead"></select><input id="customTrailhead" placeholder="登山口を入力" style="display:none;margin-top:8px"><label style="margin-top:10px">下山口（自動）</label><select id="descentTrailhead"></select><input id="customDescentTrailhead" placeholder="下山口を入力" style="display:none;margin-top:8px"></div>
       <div><label>山のレベル</label><select id="level"><option value="1">★1 やさしい</option><option value="2">★2 のんびり</option><option value="3">★3 しっかり</option><option value="4">★4 がんばる</option><option value="5">★5 かなり大変</option></select></div>
       <div><label>6. 天気</label><select id="weather"><option>☀️ 晴れ</option><option>🌤️ 晴れ時々くもり</option><option>☁️ くもり</option><option>🌧️ 雨</option><option>❄️ 雪</option><option>🌫️ 霧</option><option>💨 風が強い</option></select></div>
       <div><label>歩数</label><input id="distance" type="number" min="0" step="1" inputmode="numeric" placeholder="例：12000歩"></div>
@@ -504,7 +504,6 @@ function setupMountains(){
   const groups={};
   MOUNTAINS.forEach((m,i)=>{ if(m[5]===region) (groups[m[0]]??=[]).push([i,m]); });
   $("mountain").innerHTML=Object.entries(groups).map(([pref,items])=>`<optgroup label="${pref}">${items.map(([i,m])=>`<option value="${i}">${m[1]}</option>`).join("")}</optgroup>`).join("")+`<option value="custom">その他の山（自由入力）</option>`;
-  document.querySelectorAll(".traverseMountain").forEach(sel=>{ const cur=sel.value; sel.innerHTML=`<option value="">選ばない</option>`+Object.entries(groups).map(([pref,items])=>`<optgroup label="${pref}">${items.map(([i,m])=>`<option value="${esc(m[1])}">${m[1]}</option>`).join("")}</optgroup>`).join(""); sel.value=cur; });
   updateMountain();
 }
 
@@ -536,12 +535,16 @@ function updateMountain(){
 }
 function updateTrailheads(m){
   const list=m?(TRAILHEADS[m[1]]||[m[2]]):[];
-  $("trailhead").innerHTML=list.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join("")+`<option value="custom">その他の登山口（自由入力）</option>`;
-  if(m && list.includes(m[2])) $("trailhead").value=m[2];
+  const opts=list.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join("")+`<option value="custom">その他の登山口（自由入力）</option>`;
+  $("trailhead").innerHTML=opts; $("descentTrailhead").innerHTML=opts;
+  if(m && list.includes(m[2])){ $("trailhead").value=m[2]; $("descentTrailhead").value=m[2]; }
   $("customTrailhead").style.display=$("trailhead").value==="custom"?"block":"none";
+  $("customDescentTrailhead").style.display=$("descentTrailhead").value==="custom"?"block":"none";
 }
 function selectedTrailhead(){
-  return $("trailhead").value==="custom"?$("customTrailhead").value.trim():$("trailhead").value;
+  const up=$("trailhead").value==="custom"?$("customTrailhead").value.trim():$("trailhead").value;
+  const down=$("descentTrailhead").value==="custom"?$("customDescentTrailhead").value.trim():$("descentTrailhead").value;
+  return down&&down!==up?`登山口：${up}／下山口：${down}`:up;
 }
 function duration(e){
   if(!e.start_time||!e.end_time) return "";
@@ -723,9 +726,10 @@ window.restoreEntry=async id=>{ await api(`/rest/v1/mountain_entries?id=eq.${id}
 window.deleteForever=async id=>{ if(!confirm("完全に削除しますか？")) return; await api(`/rest/v1/mountain_entries?id=eq.${id}`,{method:"DELETE"}); await load(); };
 $("region").addEventListener("change",setupMountains);
 $("mountain").addEventListener("change",updateMountain);
-$("addTraverse").addEventListener("click",()=>{ const sel=document.createElement("select"); sel.className="traverseMountain"; sel.style.marginTop="8px"; $("traverseList").appendChild(sel); setupMountains(); sel.focus(); });
+$("addTraverse").addEventListener("click",()=>{ const input=document.createElement("input"); input.className="traverseMountain"; input.placeholder="次の山"; input.style.marginTop="8px"; $("traverseList").appendChild(input); input.focus(); });
 $("mountainSearch").addEventListener("input",renderMountainCandidates);
 $("trailhead").addEventListener("change",()=>{$("customTrailhead").style.display=$("trailhead").value==="custom"?"block":"none";});
+$("descentTrailhead").addEventListener("change",()=>{$("customDescentTrailhead").style.display=$("descentTrailhead").value==="custom"?"block":"none";});
 $("save").addEventListener("click",save);
 $("cancelEdit").addEventListener("click",()=>{ editingId=null; editingImage=null; $("cancelEdit").style.display="none"; $("save").textContent="🌸 この記録を保存する"; });
 $("addWishlist").addEventListener("click",async()=>{
