@@ -101,7 +101,8 @@
     <div id="customWrap" style="display:none"><label>山の名前を入力</label><input id="customMountain" placeholder="例：○○山"></div>
     <div class="mountain-info" id="mountainInfo"></div>
     <label>縦走した山（あれば）</label>
-    <input id="traverseMountains" placeholder="例：○○山 → △△山">
+    <div id="traverseList"><input class="traverseMountain" placeholder="例：○○山"></div>
+    <button type="button" class="small" id="addTraverse">＋ 山を追加</button>
     <div class="grid">
       <div><label>5. 登山口</label><select id="trailhead"></select><input id="customTrailhead" placeholder="登山口を入力" style="display:none;margin-top:8px"></div>
       <div><label>山のレベル</label><select id="level"><option value="1">★1 やさしい</option><option value="2">★2 のんびり</option><option value="3">★3 しっかり</option><option value="4">★4 がんばる</option><option value="5">★5 かなり大変</option></select></div>
@@ -569,7 +570,7 @@ function celebrate(){
 }
 async function save(){
   const v=$("mountain").value;
-  const baseMountain=v==="custom"?$("customMountain").value.trim():MOUNTAINS[Number(v)][1]; const traverse=$("traverseMountains").value.trim(); const mountain=traverse?`${baseMountain} → ${traverse}`:baseMountain;
+  const baseMountain=v==="custom"?$("customMountain").value.trim():MOUNTAINS[Number(v)][1]; const traverse=[...document.querySelectorAll(".traverseMountain")].map(x=>x.value.trim()).filter(Boolean); const mountain=traverse.length?`${baseMountain} → ${traverse.join(" → ")}`:baseMountain;
   const prefecture=v==="custom"?"":MOUNTAINS[Number(v)][0];
   if(!mountain){ alert("山の名前を入れてね"); return; }
   $("save").disabled=true; $("save").textContent="記録中…";
@@ -722,6 +723,7 @@ window.restoreEntry=async id=>{ await api(`/rest/v1/mountain_entries?id=eq.${id}
 window.deleteForever=async id=>{ if(!confirm("完全に削除しますか？")) return; await api(`/rest/v1/mountain_entries?id=eq.${id}`,{method:"DELETE"}); await load(); };
 $("region").addEventListener("change",setupMountains);
 $("mountain").addEventListener("change",updateMountain);
+$("addTraverse").addEventListener("click",()=>{ const input=document.createElement("input"); input.className="traverseMountain"; input.placeholder="次の山"; input.style.marginTop="8px"; $("traverseList").appendChild(input); input.focus(); });
 $("mountainSearch").addEventListener("input",renderMountainCandidates);
 $("trailhead").addEventListener("change",()=>{$("customTrailhead").style.display=$("trailhead").value==="custom"?"block":"none";});
 $("save").addEventListener("click",save);
