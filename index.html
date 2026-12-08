@@ -101,8 +101,8 @@
     <div id="customWrap" style="display:none"><label>山の名前を入力</label><input id="customMountain" placeholder="例：○○山"></div>
     <div class="mountain-info" id="mountainInfo"></div>
     <label>縦走した山（あれば）</label>
-    <div id="traverseList"><input class="traverseMountain" placeholder="例：○○山"></div>
-    <button type="button" class="small" id="addTraverse">＋ 山を追加</button>
+    <div id="traverseList"><input class="traverseMountain" list="mountainNames" placeholder="例：○○山"></div>
+    <button type="button" class="small" id="addTraverse">＋ 山を追加</button><datalist id="mountainNames"></datalist>
     <div class="grid">
       <div><label>5. 登山口</label><select id="trailhead"></select><input id="customTrailhead" placeholder="登山口を入力" style="display:none;margin-top:8px"></div>
       <div><label>山のレベル</label><select id="level"><option value="1">★1 やさしい</option><option value="2">★2 のんびり</option><option value="3">★3 しっかり</option><option value="4">★4 がんばる</option><option value="5">★5 かなり大変</option></select></div>
@@ -126,8 +126,8 @@
     </div>
     <label>7. 思い出メモ</label>
     <textarea id="memo" placeholder="一緒に行った人、景色、花、ごはんなど"></textarea>
-    <label>写真（なくても大丈夫）</label>
-    <input id="photo" type="file" accept="image/*">
+    <label>写真（3枚まで・なくても大丈夫）</label>
+    <input id="photo" type="file" accept="image/*" multiple>
     <button class="primary" id="save">🌸 この記録を保存する</button>
     <button class="small" id="cancelEdit" style="display:none;margin-top:12px">修正をやめる</button>
     <button class="small" id="addWishlist" style="margin-top:12px">🌟 この山を行きたい山リストへ</button>
@@ -499,7 +499,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const headers={"apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"};
 async function api(path,opt={}){ const r=await fetch(SUPABASE_URL+path,{...opt,headers:{...headers,...(opt.headers||{})}}); if(!r.ok) throw new Error(await r.text()); return r.status===204?null:r.json(); }
 function today(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
-function setupMountains(){
+function setupMountains(){ $("mountainNames").innerHTML=MOUNTAINS.map(m=>`<option value="${esc(m[1])}">`).join("");
   const region=$("region").value;
   const groups={};
   MOUNTAINS.forEach((m,i)=>{ if(m[5]===region) (groups[m[0]]??=[]).push([i,m]); });
@@ -575,8 +575,7 @@ async function save(){
   if(!mountain){ alert("山の名前を入れてね"); return; }
   $("save").disabled=true; $("save").textContent="記録中…";
   try{
-    const uploaded=await uploadPhoto($("photo").files[0]);
-    const image_url=uploaded||editingImage;
+    const files=[...$("photo").files].slice(0,3); const urls=[]; for(const f of files){ const u=await uploadPhoto(f); if(u) urls.push(u); } const image_url=urls.length?JSON.stringify(urls):editingImage;
     const payload={
       name:$("name").value, entry_date:$("date").value||today(), start_time:$("start").value||null, end_time:$("end").value||null,
       mountain, prefecture, trailhead:selectedTrailhead(), level:Number($("level").value),
@@ -648,7 +647,7 @@ function card(e){
       ${e.tags?e.tags.split(",").map(t=>`<span class="chip">${esc(t)}</span>`).join(""):""}
     </div>
     ${e.memo?`<div class="meta">${esc(e.memo).replace(/\n/g,"<br>")}</div>`:""}
-    ${e.image_url?`<img class="photo" src="${esc(e.image_url)}" alt="山の写真">`:""}
+    ${(()=>{try{const a=JSON.parse(e.image_url||"[]"); return Array.isArray(a)?a.map(u=>`<img class="photo" src="${esc(u)}" alt="山の写真">`).join(""):`<img class="photo" src="${esc(e.image_url)}" alt="山の写真">`;}catch(_){return e.image_url?`<img class="photo" src="${esc(e.image_url)}" alt="山の写真">`:"";}})()}
     <div class="reactions">
       <button class="reaction" onclick="react(${e.id},'likes')">♥ ${e.likes||0}</button>
       <button class="reaction" onclick="react(${e.id},'claps')">👏 ${e.claps||0}</button>
@@ -723,7 +722,7 @@ window.restoreEntry=async id=>{ await api(`/rest/v1/mountain_entries?id=eq.${id}
 window.deleteForever=async id=>{ if(!confirm("完全に削除しますか？")) return; await api(`/rest/v1/mountain_entries?id=eq.${id}`,{method:"DELETE"}); await load(); };
 $("region").addEventListener("change",setupMountains);
 $("mountain").addEventListener("change",updateMountain);
-$("addTraverse").addEventListener("click",()=>{ const input=document.createElement("input"); input.className="traverseMountain"; input.placeholder="次の山"; input.style.marginTop="8px"; $("traverseList").appendChild(input); input.focus(); });
+$("addTraverse").addEventListener("click",()=>{ const input=document.createElement("input"); input.className="traverseMountain"; input.placeholder="次の山"; input.setAttribute("list","mountainNames"); input.style.marginTop="8px"; $("traverseList").appendChild(input); input.focus(); });
 $("mountainSearch").addEventListener("input",renderMountainCandidates);
 $("trailhead").addEventListener("change",()=>{$("customTrailhead").style.display=$("trailhead").value==="custom"?"block":"none";});
 $("save").addEventListener("click",save);
